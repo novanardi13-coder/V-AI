@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Chat Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #007bff;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #007bff;
+            border-radius: 20px;
+            color: #007bff;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .control-btn:hover {
+            background: #007bff;
+            color: white;
+        }
+        
+        .control-btn.delete {
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+        
+        .control-btn.delete:hover {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .chat-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .chat-box {
+            height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .ai-message {
+            align-self: flex-start;
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+        
+        .message-sender {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 3px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .ai-message .message-sender {
+            color: #007bff;
+        }
+        
+        .user-message .message-sender {
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .loading {
+            align-self: flex-start;
+            background: white;
+            padding: 12px 18px;
+            border-radius: 18px;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .loading span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #999;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .input-container {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        
+        .send-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .saved-chats {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .saved-chats.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .saved-chats h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .chat-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .chat-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border: 1px solid transparent;
+        }
+        
+        .chat-item:hover {
+            background: #e9ecef;
+            border-color: #007bff;
+        }
+        
+        .chat-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .chat-date {
+            color: #666;
+            font-weight: 600;
+        }
+        
+        .chat-preview {
+            color: #555;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+        
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: #2ecc71;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            
+            .chat-box {
+                height: 400px;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .input-container {
+                flex-direction: column;
+            }
+            
+            .send-btn {
+                width: 100%;
+            }
+        }
+        
+        .ea {
+            text-align: center;
+            margin-top: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="notification" id="notification"></div>
+    
+    <div class="header">
+        <h1>V-AI Assistant</h1>
+        <div class="controls">
+            <button class="control-btn" onclick="toggleSavedChats()" id="toggleSavedBtn">
+                💾 Riwayat
+            </button>
+            <button class="control-btn" onclick="saveCurrentChat()">
+                ⬇️ Simpan
+            </button>
+            <button class="control-btn delete" onclick="clearCurrentChat()">
+                🗑️ Hapus
+            </button>
+        </div>
+    </div>
+    
+    <div class="chat-container">
+        <div class="chat-box" id="chatBox">
+        </div>
+        
+        <div class="input-container">
+            <input type="text" 
+                   class="chat-input" 
+                   id="userInput" 
+                   placeholder="Ketik pesan Anda di sini..." 
+                   onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button class="send-btn" onclick="sendMessage()" id="sendBtn">
+                Kirim
+            </button>
+        </div>
+    </div>
+    
+    <div class="saved-chats" id="savedChats">
+        <h3>💾 Percakapan Tersimpan</h3>
+        <div class="chat-list" id="chatList">
+        </div>
+    </div>
+    
+    <footer>
+        <h5 class="ea">&copy; 2026 Vanzzcode | AI powered by Groq</h5>
+    </footer>
+
+    <script>
+        const FUNCTION_URL = "https://ffxdbspvekzjacfatpey.supabase.co/functions/v1/API";
+        
+        let isLoading = false;
+        let currentChat = [];
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCurrentChat();
+            loadSavedChats();
+            document.getElementById('userInput').focus();
+        });
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.style.background = type === 'success' ? '#2ecc71' : 
+                                           type === 'error' ? '#e74c3c' : '#3498db';
+            
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        function formatTime(date = new Date()) {
+            return date.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        function formatDate(date = new Date()) {
+            return date.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        function addMessage(text, isUser = false) {
+            const chatBox = document.getElementById('chatBox');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = isUser ? 'message user-message' : 'message ai-message';
+            
+            const senderDiv = document.createElement('div');
+            senderDiv.className = 'message-sender';
+            senderDiv.innerHTML = isUser ? 
+                ' <span>Anda</span>' : 
+                ' <span>AI Assistant</span>';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.textContent = text;
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = formatTime();
+            
+            messageDiv.appendChild(senderDiv);
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(timeDiv);
+            chatBox.appendChild(messageDiv);
+            
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            currentChat.push({
+                text: text,
+                isUser: isUser,
+                timestamp: new Date().toISOString()
+            });
+            
+            saveCurrentChatToStorage();
+        }
+        
+        function showLoading() {
+            const chatBox = document.getElementById('chatBox');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading';
+            loadingDiv.id = 'loadingMsg';
+            loadingDiv.innerHTML = '<span></span><span></span><span></span>';
+            chatBox.appendChild(loadingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        
+        function hideLoading() {
+            const loadingMsg = document.getElementById('loadingMsg');
+            if (loadingMsg) {
+                loadingMsg.remove();
+            }
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const message = input.value.trim();
+            
+            if (!message || isLoading) return;
+            
+            addMessage(message, true);
+            input.value = '';
+            input.disabled = true;
+            sendBtn.disabled = true;
+            isLoading = true;
+            
+            showLoading();
+            
+            try {
+                const response = await fetch(FUNCTION_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: message
+                    }),
+                });
+                
+                hideLoading();
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    addMessage(`❌ Error: ${data.error}`);
+                } else if (data.text) {
+                    addMessage(data.text);
+                } else {
+                    addMessage("⚠️ Tidak dapat respons dari AI.");
+                }
+                
+            } catch (error) {
+                hideLoading();
+                addMessage(`⚠️ Error: ${error.message}`);
+                console.error('Error:', error);
+            } finally {
+                input.disabled = false;
+                sendBtn.disabled = false;
+                isLoading = false;
+                input.focus();
+            }
+        }
+        
+        function saveCurrentChatToStorage() {
+            localStorage.setItem('currentChat', JSON.stringify(currentChat));
+        }
+        
+        function loadCurrentChat() {
+            const saved = localStorage.getItem('currentChat');
+            if (saved) {
+                currentChat = JSON.parse(saved);
+                renderCurrentChat();
+            } else {
+                addMessage("Halo! Saya AI assistant dari Handphone-Simulator, ada yang mau ditanyakan?", false);
+            }
+        }
+        
+        function renderCurrentChat() {
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML = '';
+            
+            currentChat.forEach(chat => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = chat.isUser ? 'message user-message' : 'message ai-message';
+                
+                const senderDiv = document.createElement('div');
+                senderDiv.className = 'message-sender';
+                senderDiv.innerHTML = chat.isUser ? 
+                    ' <span>Anda</span>' : 
+                    ' <span>AI Assistant</span>';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.textContent = chat.text;
+                
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'message-time';
+                timeDiv.textContent = formatTime(new Date(chat.timestamp));
+                
+                messageDiv.appendChild(senderDiv);
+                messageDiv.appendChild(contentDiv);
+                messageDiv.appendChild(timeDiv);
+                chatBox.appendChild(messageDiv);
+            });
+            
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        
+        function saveCurrentChat() {
+            if (currentChat.length === 0) {
+                showNotification("Tidak ada percakapan untuk disimpan", "error");
+                return;
+            }
+            
+            const chatId = 'chat_' + Date.now();
+            const chatDate = new Date().toISOString();
+            
+            const preview = currentChat.slice(0, 3).map(chat => 
+                chat.isUser ? `Anda: ${chat.text.substring(0, 30)}...` : 
+                             `AI: ${chat.text.substring(0, 30)}...`
+            ).join(' | ');
+            
+            const savedChats = JSON.parse(localStorage.getItem('savedChats') || '[]');
+            
+            savedChats.unshift({
+                id: chatId,
+                date: chatDate,
+                preview: preview,
+                messages: currentChat,
+                messageCount: currentChat.length
+            });
+            
+            if (savedChats.length > 55) {
+                savedChats.pop();
+            }
+            
+            localStorage.setItem('savedChats', JSON.stringify(savedChats));
+            
+            loadSavedChats();
+            
+            showNotification(`Percakapan disimpan! Total: ${currentChat.length} pesan`);
+        }
+        
+        function loadSavedChats() {
+            const savedChats = JSON.parse(localStorage.getItem('savedChats') || '[]');
+            const chatList = document.getElementById('chatList');
+            
+            if (savedChats.length === 0) {
+                chatList.innerHTML = `
+                    <div class="empty-state">
+                        <div>📁</div>
+                        <p>Belum ada percakapan tersimpan</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            chatList.innerHTML = savedChats.map(chat => `
+                <div class="chat-item" onclick="loadSavedChat('${chat.id}')">
+                    <div class="chat-item-header">
+                        <span class="chat-date">${formatDate(new Date(chat.date))}</span>
+                        <span>${chat.messageCount} pesan</span>
+                    </div>
+                    <div class="chat-preview">
+                        ${chat.preview}
+                    </div>
+                    <button class="control-btn delete" 
+                            onclick="deleteSavedChat(event, '${chat.id}')"
+                            style="margin-top: 10px; padding: 4px 12px; font-size: 12px;">
+                        Hapus
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        function loadSavedChat(chatId) {
+            const savedChats = JSON.parse(localStorage.getItem('savedChats') || '[]');
+            const chat = savedChats.find(c => c.id === chatId);
+            
+            if (chat) {
+                currentChat = chat.messages;
+                saveCurrentChatToStorage();
+                renderCurrentChat();
+                toggleSavedChats();
+                showNotification(`Percakapan dimuat: ${chat.messageCount} pesan`);
+            }
+        }
+        
+        function deleteSavedChat(event, chatId) {
+            event.stopPropagation();
+            
+            if (confirm('Hapus percakapan ini dari riwayat?')) {
+                let savedChats = JSON.parse(localStorage.getItem('savedChats') || '[]');
+                savedChats = savedChats.filter(chat => chat.id !== chatId);
+                
+                localStorage.setItem('savedChats', JSON.stringify(savedChats));
+                loadSavedChats();
+                showNotification('Percakapan dihapus dari riwayat');
+            }
+        }
+        
+        function toggleSavedChats() {
+            const savedChatsDiv = document.getElementById('savedChats');
+            const toggleBtn = document.getElementById('toggleSavedBtn');
+            
+            if (savedChatsDiv.classList.contains('show')) {
+                savedChatsDiv.classList.remove('show');
+                toggleBtn.innerHTML = '💾 Riwayat';
+            } else {
+                savedChatsDiv.classList.add('show');
+                toggleBtn.innerHTML = '✕ Tutup';
+                loadSavedChats();
+            }
+        }
+        
+        function clearCurrentChat() {
+            if (currentChat.length === 0) {
+                showNotification("Tidak ada percakapan untuk dihapus", "error");
+                return;
+            }
+            
+            if (confirm('Hapus semua pesan dalam percakapan ini?')) {
+                currentChat = [];
+                saveCurrentChatToStorage();
+                renderCurrentChat();
+                
+                // Tambahkan pesan default
+                addMessage("Percakapan telah dihapus. Silakan tanyakan sesuatu...", false);
+                
+                showNotification('Percakapan telah dihapus');
+            }
+        }
+        
+        function clearAllSavedChats() {
+            const savedChats = JSON.parse(localStorage.getItem('savedChats') || '[]');
+            
+            if (savedChats.length === 0) {
+                showNotification("Tidak ada riwayat percakapan", "error");
+                return;
+            }
+            
+            if (confirm(`Hapus semua ${savedChats.length} percakapan tersimpan?`)) {
+                localStorage.removeItem('savedChats');
+                loadSavedChats();
+                showNotification('Semua riwayat percakapan telah dihapus');
+            }
+        }
+        
+        function exportCurrentChat() {
+            if (currentChat.length === 0) {
+                showNotification("Tidak ada percakapan untuk diexport", "error");
+                return;
+            }
+            
+            const chatData = {
+                exportedAt: new Date().toISOString(),
+                messageCount: currentChat.length,
+                messages: currentChat
+            };
+            
+            const dataStr = JSON.stringify(chatData, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `ai-chat-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showNotification(`Percakapan diexport: ${currentChat.length} pesan`);
+        }
+        
+        function importChat() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const chatData = JSON.parse(e.target.result);
+                        
+                        if (!chatData.messages || !Array.isArray(chatData.messages)) {
+                            throw new Error('Format file tidak valid');
+                        }
+                        
+                        currentChat = chatData.messages;
+                        saveCurrentChatToStorage();
+                        renderCurrentChat();
+                        
+                        showNotification(`Percakapan diimpor: ${currentChat.length} pesan`);
+                    } catch (error) {
+                        showNotification('Gagal mengimpor file: ' + error.message, 'error');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+        
+        document.addEventListener('keydown', function(event) {
+            if (event.ctrlKey && event.key === 's') {
+                event.preventDefault();
+                saveCurrentChat();
+            }
+            
+            if (event.ctrlKey && event.key === 'd') {
+                event.preventDefault();
+                clearCurrentChat();
+            }
+            
+            if (event.ctrlKey && event.key === 'h') {
+                event.preventDefault();
+                toggleSavedChats();
+            }
+            
+            if (event.ctrlKey && event.key === 'e') {
+                event.preventDefault();
+                exportCurrentChat();
+            }
+            
+            if (event.ctrlKey && event.key === 'o') {
+                event.preventDefault();
+                importChat();
+            }
+        });
+        
+        console.log(`
+        🎯 Keyboard Shortcuts:
+        Ctrl+S = Simpan percakapan
+        Ctrl+D = Hapus percakapan
+        Ctrl+H = Tampilkan/sembunyikan riwayat
+        Ctrl+E = Export ke JSON
+        Ctrl+O = Import dari JSON
+        `);
+    </script>
+</body>
+</html>
